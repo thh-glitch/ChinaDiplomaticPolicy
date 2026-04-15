@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>破冰與博弈：1950-70年代中國外交</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Noto+Sans+TC:wght@300;400;700&display=swap');
+
+        :root {
+            --bg-color: #f4f1ea;
+            --text-main: #2b2b2b;
+            --china-red: #c1121f;
+            --china-red-hover: #9e0e18;
+            --gold: #dfa612;
+            --soviet-color: #780000;
+            --us-color: #003049;
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --wrong-red: #e63946;
+            --correct-green: #2a9d8f;
+        }
+
+        body {
+            margin: 0; padding: 0; font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-color); color: var(--text-main);
+            overflow-x: hidden;
+            background-image: radial-gradient(var(--gold) 0.5px, transparent 0.5px);
+            background-size: 20px 20px; background-position: 0 0, 10px 10px;
+            line-height: 1.6; scroll-behavior: smooth;
+        }
+
+        h1, h2, h3, h4 { font-family: 'Noto Serif TC', serif; }
+
+        /* --- Animations --- */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        @keyframes popIn { 0% { transform: scale(0.8) translate(-50%, -50%); opacity: 0; } 100% { transform: scale(1) translate(-50%, -50%); opacity: 1; } }
+
+        .fade-in { animation: fadeIn 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+        .shake { animation: shake 0.4s ease-in-out; }
+
+        /* --- Top Navigation --- */
+        .top-nav {
+            position: fixed; top: 20px; right: 20px; z-index: 1000;
+        }
+        .btn-quiz-jump {
+            background: var(--gold); color: white; border: none; padding: 10px 20px;
+            font-size: 1rem; border-radius: 30px; cursor: pointer; font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); transition: 0.3s;
+        }
+        .btn-quiz-jump:hover { background: #c5920d; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
+
+        /* --- Layout & Sections --- */
+        .container { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+
+        header { text-align: center; padding: 6vh 0; position: relative; }
+        .title { font-size: 3.5rem; color: var(--china-red); margin-bottom: 10px; letter-spacing: 2px; text-shadow: 2px 2px 4px rgba(0,0,0,0.1); }
+        .subtitle { font-size: 1.3rem; color: #555; margin-bottom: 30px; font-weight: bold; }
+        .intro-text { font-size: 1.15rem; background: var(--card-bg); padding: 25px; border-radius: 10px; border-left: 5px solid var(--gold); margin-bottom: 30px; text-align: left; box-shadow: 0 10px 20px rgba(0,0,0,0.05); }
+
+        .btn-primary { background: var(--china-red); color: white; border: none; padding: 15px 30px; font-size: 1.2rem; border-radius: 30px; cursor: pointer; font-weight: bold; transition: 0.3s; box-shadow: 0 5px 15px rgba(193, 18, 31, 0.3); }
+        .btn-primary:hover { background: var(--china-red-hover); transform: translateY(-3px); }
+
+        .section-card {
+            background: var(--card-bg); backdrop-filter: blur(10px);
+            border-radius: 15px; padding: 40px; margin-bottom: 40px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.08); border: 1px solid rgba(255,255,255,0.6);
+            display: none; position: relative; overflow: hidden;
+        }
+        .section-card.active { display: block; }
+        .section-card::before { content: ''; position: absolute; top: 0; left: 0; width: 6px; height: 100%; background: var(--china-red); }
+
+        /* --- Interactive Questions --- */
+        .question-block { margin-top: 30px; padding: 25px; background: #fff; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); display: none; }
+        .question-block.active { display: block; animation: fadeIn 0.6s forwards; }
+        .question-text { font-size: 1.15rem; font-weight: bold; color: var(--us-color); margin-bottom: 15px; display: flex; align-items: flex-start; gap: 10px; }
+        .question-text::before { content: '🤔'; font-size: 1.5rem; }
+
+        .btn-group { display: flex; gap: 15px; flex-wrap: wrap; margin-top: 15px; }
+        .choice-btn {
+            background: #fff; border: 2px solid var(--china-red); color: var(--china-red);
+            padding: 12px 20px; font-size: 1.05rem; border-radius: 8px;
+            cursor: pointer; transition: all 0.2s ease; font-weight: bold; flex: 1; min-width: 200px;
+        }
+        .choice-btn:hover:not(:disabled) { background: rgba(193, 18, 31, 0.05); transform: translateY(-2px); }
+        .choice-btn:disabled { cursor: not-allowed; opacity: 0.6; }
+
+        .feedback-msg { margin-top: 15px; padding: 15px; border-radius: 8px; font-size: 1.05rem; display: none; font-weight: bold; }
+        .feedback-error { background: rgba(230, 57, 70, 0.1); color: var(--wrong-red); border-left: 4px solid var(--wrong-red); }
+        .feedback-success { background: rgba(42, 157, 143, 0.1); color: var(--correct-green); border-left: 4px solid var(--correct-green); }
+
+        .content-reveal { display: none; margin-top: 30px; padding-top: 25px; border-top: 2px dashed #ddd; }
+        .content-reveal.active { display: block; animation: fadeIn 0.8s forwards; }
+
+        /* --- Historical Sources --- */
+        .source-box {
+            background: #faf7f2; padding: 20px 25px; font-style: italic; border: 1px solid #e0d8c3;
+            margin: 20px 0; position: relative; border-radius: 0 15px 15px 15px;
+        }
+        .source-box::before { content: '📜 歷史檔案'; display: block; font-style: normal; font-weight: bold; color: var(--gold); margin-bottom: 5px; font-size: 0.9rem; }
+        
+        /* --- Ping Pong Animation --- */
+        .ping-pong-stage {
+            width: 100%; height: 160px; background: #2a9d8f; position: relative; border-radius: 10px; margin: 25px 0; border: 4px solid #fff; box-shadow: 0 10px 20px rgba(0,0,0,0.1); overflow: hidden;
+        }
+        .table-net { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; background: #fff; transform: translateX(-50%); border-left: 2px dashed #ddd; }
+        .paddle { width: 12px; height: 45px; background: #fff; position: absolute; border-radius: 6px; }
+        .paddle.china { left: 20px; background: var(--china-red); animation: moveLeft 1.8s infinite alternate ease-in-out; }
+        .paddle.usa { right: 20px; background: var(--us-color); animation: moveRight 1.8s infinite alternate ease-in-out; animation-delay: 0.9s; }
+        .ball { width: 14px; height: 14px; background: var(--gold); border-radius: 50%; position: absolute; animation: bounce 1.8s infinite alternate linear; }
+        .team-label { position: absolute; bottom: 10px; color: rgba(255,255,255,0.7); font-weight: bold; font-size: 1.2rem; }
+        .team-label.left { left: 40px; } .team-label.right { right: 40px; }
+
+        @keyframes moveLeft { 0%, 100% { top: 30px; } 50% { top: 90px; } }
+        @keyframes moveRight { 0%, 100% { top: 90px; } 50% { top: 30px; } }
+        @keyframes bounce { 0% { left: 32px; top: 50px; } 50% { top: 120px; transform: scale(1.2); } 100% { left: calc(100% - 46px); top: 50px; } }
+
+        /* --- Cloze Test Styles --- */
+        .cloze-container { line-height: 2.5; font-size: 1.15rem; background: #fff; padding: 30px; border-radius: 10px; border: 1px solid #ddd; }
+        .blank {
+            display: inline-block; min-width: 90px; height: 32px; border-bottom: 2px solid #888;
+            margin: 0 5px; vertical-align: middle; text-align: center; cursor: pointer; transition: all 0.3s;
+            background: #f9f9f9; color: var(--china-red); font-weight: bold; border-radius: 4px 4px 0 0; padding: 0 5px;
+        }
+        .blank.active { border-bottom-color: var(--china-red); background: rgba(193, 18, 31, 0.1); box-shadow: 0 2px 0 var(--china-red); }
+        .blank.filled { border-bottom-color: var(--correct-green); background: transparent; }
+        
+        .word-bank { margin-top: 30px; padding: 25px; background: #fff; border-radius: 10px; border: 2px dashed #ccc; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+        .word-item { background: var(--bg-color); border: 1px solid #bbb; padding: 8px 15px; border-radius: 20px; cursor: pointer; transition: all 0.2s; font-weight: bold; color: #333; }
+        .word-item:hover { background: var(--gold); color: white; border-color: var(--gold); transform: scale(1.05); }
+        .word-item.used { opacity: 0.3; cursor: not-allowed; transform: none; background: #eee; }
+        
+        #check-answers { display: block; width: 100%; padding: 18px; margin-top: 30px; background: var(--china-red); color: white; border: none; border-radius: 10px; font-size: 1.2rem; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        #check-answers:hover { background: var(--china-red-hover); box-shadow: 0 5px 15px rgba(193, 18, 31, 0.3); }
+
+        /* --- Result Modal --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 2000; display: none; backdrop-filter: blur(5px); }
+        .modal-content {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff;
+            padding: 40px; border-radius: 20px; text-align: center; width: 80%; max-width: 450px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.2); border-top: 8px solid var(--gold);
+        }
+        .modal-content.active { animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        .modal-title { font-size: 2rem; color: var(--china-red); margin-bottom: 10px; }
+        .modal-score { font-size: 1.5rem; font-weight: bold; margin-bottom: 20px; }
+        .btn-close-modal { background: var(--us-color); color: white; padding: 10px 25px; border: none; border-radius: 20px; font-size: 1.1rem; cursor: pointer; margin-top: 20px; }
+
+    </style>
+</head>
+<body>
+
+<div class="top-nav">
+    <button class="btn-quiz-jump" onclick="document.getElementById('quiz').scrollIntoView({behavior: 'smooth'})">📝 前往小測</button>
+</div>
+
+<div class="container">
+    <header class="fade-in">
+        <h1 class="title">破冰與博弈</h1>
+        <div class="subtitle">1950 - 1970年代：中國外交政策的推演</div>
+        <div class="intro-text">
+            你好，你是1949年剛成立的「中華人民共和國」的外交官。<br>
+            國家百廢待興，面對錯綜複雜的冷戰局勢，你的每一個抉擇，都將構成歷史的因果鍊，影響國運。請根據當時背景，逐步推演國策。
+        </div>
+        <button class="btn-primary" onclick="startJourney(this)">開始外交推演</button>
+    </header>
+
+    <div id="stage1" class="section-card">
+        <h2>第一章：冷戰的十字路口 (1950年代初)</h2>
+        <p>二戰後，世界進入「冷戰」，全球分裂為兩大陣營。</p>
+        
+        <div id="q1-1" class="question-block active">
+            <div class="question-text">作為極需資金和技術發展的新中國，你首先要決定與哪個陣營結盟？</div>
+            <div class="btn-group">
+                <button class="choice-btn" onclick="handleAnswer(this, 'q1-1', false, '❌ 選擇錯誤。美國是資本主義首領，且當時支持台灣的國民黨政權，與我們敵對。')">A. 以美國為首的資本主義陣營</button>
+                <button class="choice-btn" onclick="handleAnswer(this, 'q1-1', true, '✅ 選擇正確。蘇聯是唯一能與美國抗衡，且願意提供援助的國家。', 'q1-2')">B. 以蘇聯為首的社會主義陣營</button>
+            </div>
+            <div class="feedback-msg"></div>
+        </div>
+
+        <div id="q1-2" class="question-block">
+            <div class="question-text">促成中蘇結盟的「最核心」原因是什麼？</div>
+            <div class="btn-group">
+                <button class="choice-btn" onclick="handleAnswer(this, 'q1-2', false, '❌ 選擇錯誤。地理位置並非決定同盟的核心，政治思想才是關鍵。')">A. 地理位置相近，方便貿易</button>
+                <button class="choice-btn" onclick="handleAnswer(this, 'q1-2', true, '✅ 選擇正確！正因為兩國都信仰「馬克思列寧主義」（共產主義），意識形態一致。', 'q1-3')">B. 雙方在「意識形態」上完全相同</button>
+            </div>
+            <div class="feedback-msg"></div>
+        </div>
+
+        <div id="q1-3" class="question-block">
+            <div class="question-text">毛澤東將這種「完全倒向社會主義陣營、不騎牆」的外交政策，稱為什麼？</div>
+            <div class="btn-group">
+                <button class="choice-btn" onclick="handleAnswer(this, 'q1-3', true, '✅ 選擇正確！這就是著名的「一邊倒」政策。', 'summary1')">A. 「一邊倒」政策</button>
+                <button class="choice-btn" onclick="handleAnswer(this, 'q1-3', false, '❌ 選擇錯誤。當時毛澤東認為「絕無例外，不能騎牆」，反對中間路線。')">B. 「中間偏左」路線</button>
+            </div>
+            <div class="feedback-msg"></div>
+        </div>
+
+        <div id="summary1" class="content-reveal">
+            <div class="source-box">
+                <p>「中國人不是倒向帝國主義一邊，就是倒向社會主義一邊，絕無例外。」<br>—— 1949年 毛澤東《論人民民主專政》</p>
+            </div>
+            <p>中國實行「<strong>一邊倒</strong>」政策，與蘇聯簽訂《中蘇友好同盟互助條約》。這段蜜月期為中國帶來了大量的經濟與科技援助。</p>
+            <button class="btn-primary" onclick="nextStage('stage2')" style="font-size:1rem; padding:10px 20px; margin-top:10px;">進入下一章：風雲突變 ➔</button>
+        </div>
+    </div>
+
+    <div id="stage2" class="section-card">
+        <h2>第二章：兄弟鬩牆 (1950年代末至60年代)</h2>
+        <p>1953年史太林逝世，赫魯曉夫繼位。他對外宣佈要與西方資本主義國家「和平共處」。</p>
+        
+        <div id="q2-1" class="question-block active">
+            <div class="question-text">面對蘇聯老大哥向西方「示好」，作為中方代表，你的反應會是？</div>
+            <div class="btn-group">
+                <button class="choice-btn" onclick="handleAnswer(this, 'q2-1', false, '❌ 選擇錯誤。中國領導人認為與資本主義妥協就是背叛革命。')">A. 顧全大局，跟隨老大哥的步伐</button>
+                <button class="choice-btn" onclick="handleAnswer(this, 'q2-1', true, '✅ 選擇正確。中國認為這違背了馬列主義原則，雙方爆發激烈的論戰。', 'q2-2')">B. 嚴厲批評蘇聯背叛了共產主義</button>
+            </div>
+            <div class="feedback-msg"></div>
+        </div>
+
+        <div id="q2-2" class="question-block">
+            <div class="question-text">中共在論戰中，指責蘇聯修改了正統的馬列主義。這個專用詞彙是什麼？</div>
+            <div class="btn-group">
+                <button class="choice-btn" onclick="handleAnswer(this, 'q2-2', false, '❌ 選擇錯誤。帝國主義通常用來形容西方列強。')">A. 帝國主義</button>
+                <button class="choice-btn" onclick="handleAnswer(this, 'q2-2', true, '✅ 選擇正確！中共批評赫魯曉夫是「修正主義」。', 'q2-3')">B. 修正主義</button>
+            </div>
+            <div class="feedback-msg"></div>
+        </div>
+
+        <div id="q2-3" class="question-block">
+            <div class="question-text">面對中國的嚴厲批評，蘇聯在1960年採取了什麼「釜底抽薪」的報復行動？</div>
+            <div class="btn-group">
+                <button class="choice-btn" onclick="handleAnswer(this, 'q2-3', true, '✅ 選擇正確。蘇聯單方面撕毀合同，撤走所有專家，令中國建設停擺。', 'q2-4')">A. 全面撤走在華專家並中斷援助</button>
+                <button class="choice-btn" onclick="handleAnswer(this, 'q2-3', false, '❌ 選擇錯誤。雖然關係惡化，但1960年尚未發展到出兵佔領的地步。')">B. 派出軍隊直接佔領北京</button>
+            </div>
+            <div class="feedback-msg"></div>
+        </div>
+
+        <div id="q2-4" class="question-block">
+            <div class="question-text">回顧這十多年的風風雨雨，請為這個時期的「中蘇關係」作出總結：</div>
+            <div class="btn-group">
+                <button class="choice-btn" onclick="handleAnswer(this, 'q2-4', true, '✅ 選擇正確！歷史告訴我們，中蘇關係經歷了極端的轉折。', 'summary2')">A. 中蘇關係從友好，到破裂</button>
+                <button class="choice-btn" onclick="handleAnswer(this, 'q2-4', false, '❌ 選擇錯誤。中蘇並未維持長期同盟，後期專家撤走，雙方甚至爆發了流血衝突。')">B. 中蘇關係從始至終維持堅固的同盟</button>
+            </div>
+            <div class="feedback-msg"></div>
+        </div>
+
+        <div id="summary2" class="content-reveal">
+            <h3>📜 歷史定局：<span class="highlight">中蘇關係從友好，到破裂</span></h3>
+            <p>昔日的盟友徹底決裂。1969年，中蘇更在東北邊界的<strong>珍寶島</strong>爆發武裝衝突，兩國一度走到核戰爭的邊緣。</p>
+            <button class="btn-primary" onclick="nextStage('stage3')" style="font-size:1rem; padding:10px 20px; margin-top:10px;">進入下一章：尋找新出路 ➔</button>
+        </div>
+    </div>
+
+    <div id="stage3" class="section-card">
+        <h2>第三章：敵人的敵人就是朋友？ (1970年代)</h2>
+        <p>1970年代初，中國北有強大蘇聯威脅；而因1950年「抗美援朝」，美國協防台灣，中美長期處於敵對狀態。中國陷入了嚴重孤立。</p>
+        
+        <div id="q3-1" class="question-block active">
+            <div class="question-text">1971年，一名美國乒乓球員誤上了中國隊專車。面對這個意外，你決定怎麼做來打破外交孤立？</div>
+            <div class="btn-group">
+                <button class="choice-btn" onclick="handleAnswer(this, 'q3-1', false, '❌ 選擇錯誤。這會錯失一個千載難逢的試探機會。')">A. 嚴守不與美國接觸的紀律，將他趕下車</button>
+                <button class="choice-btn" onclick="handleAnswer(this, 'q3-1', true, '✅ 選擇正確！這促成了震驚世界的「乒乓外交」。', 'q3-2')">B. 主動交流，並藉此邀請美國球隊訪華</button>
+            </div>
+            <div class="feedback-msg"></div>
+        </div>
+
+        <div id="q3-2" class="question-block">
+            <div class="question-text">中美敵對了20多年，為什麼此時美國總統尼克遜也順水推舟，願意與中國改善關係？</div>
+            <div class="btn-group">
+                <button class="choice-btn" onclick="handleAnswer(this, 'q3-2', true, '✅ 選擇正確！「敵人的敵人就是朋友」，雙方都需要聯手抗衡蘇聯。', 'q3-3')">A. 出於戰略考量，希望聯中抗蘇</button>
+                <button class="choice-btn" onclick="handleAnswer(this, 'q3-2', false, '❌ 選擇錯誤。當時中美禁運，純粹是政治和軍事安全考量。')">B. 為了開拓中國龐大的消費市場</button>
+            </div>
+            <div class="feedback-msg"></div>
+        </div>
+
+        <div id="q3-3" class="question-block">
+            <div class="question-text">在乒乓外交的推動下，同年（1971年）中國在國際舞台上取得了一個重大突破，是什麼？</div>
+            <div class="btn-group">
+                <button class="choice-btn" onclick="handleAnswer(this, 'q3-3', true, '✅ 選擇正確！中國成功取代台灣政權，恢復在聯合國的合法席位。', 'q3-4')">A. 成功恢復聯合國合法席位</button>
+                <button class="choice-btn" onclick="handleAnswer(this, 'q3-3', false, '❌ 選擇錯誤。中國主辦奧運會是2008年的事情。')">B. 成功主辦首屆國際奧運會</button>
+            </div>
+            <div class="feedback-msg"></div>
+        </div>
+
+        <div id="q3-4" class="question-block">
+            <div class="question-text">1972年，美國總統尼克遜訪華，雙方簽署了具有歷史意義的《上海公報》。這份公報之所以能為兩國日後建交掃清最大障礙，是因為美國在其中承認了什麼核心原則？</div>
+            <div class="btn-group">
+                <button class="choice-btn" onclick="handleAnswer(this, 'q3-4', true, '✅ 選擇正確！台灣問題一直是中美關係的最大死結。美國在公報中承認「海峽兩岸同屬一個中國」，成為兩國建交的政治基礎。', 'q3-5')">A. 承認「一個中國」原則</button>
+                <button class="choice-btn" onclick="handleAnswer(this, 'q3-4', false, '❌ 選擇錯誤。當時美國並未承認中國為超級大國，阻礙雙方建交的核心癥結在於台灣的主權歸屬問題。')">B. 承認中國是亞洲唯一的超級大國</button>
+            </div>
+            <div class="feedback-msg"></div>
+        </div>
+
+        <div id="q3-5" class="question-block">
+            <div class="question-text">總結這30年來的外交博弈，請為「中美關係」的變化作出總結：</div>
+            <div class="btn-group">
+                <button class="choice-btn" onclick="handleAnswer(this, 'q3-5', false, '❌ 選擇錯誤。建國初期中美因抗美援朝及台灣問題，一直處於對立，並非從友好開始。')">A. 中美關係從友好，到敵對</button>
+                <button class="choice-btn" onclick="handleAnswer(this, 'q3-5', true, '✅ 選擇正確！從戰場上的敵人，到簽署公報並最終建交，展現了外交手腕的靈活性。', 'summary3')">B. 中美關係從敵對，到建交</button>
+            </div>
+            <div class="feedback-msg"></div>
+        </div>
+
+        <div id="summary3" class="content-reveal">
+            <h3>🏓 歷史見證：小球推動大球</h3>
+            <div class="ping-pong-stage">
+                <div class="table-net"></div>
+                <div class="paddle china"></div>
+                <div class="paddle usa"></div>
+                <div class="ball"></div>
+                <div class="team-label left">中國</div>
+                <div class="team-label right">美國</div>
+            </div>
+            <div class="source-box">
+                <p>「從未料到對中國的主動行動會以乒乓球隊訪問的形式實現... 一個乒乓球彈開了緊閉二十多年的竹幕。」<br>—— 美國《時代雜誌》記錄</p>
+            </div>
+            <h3>📜 歷史定局：<span class="highlight">中美關係從敵對，到建交</span></h3>
+            <p>1972年的《<strong>上海公報</strong>》解決了最棘手的台灣問題，美國承認「一個中國」原則。最終兩國於<strong>1979年正式建交</strong>，徹底改變了冷戰格局。</p>
+            <button class="btn-primary" onclick="nextStage('quiz')" style="font-size:1rem; padding:10px 20px; margin-top:10px;">完成推演，進行終極考核 ➔</button>
+        </div>
+    </div>
+
+    <div id="quiz" class="section-card" style="display: block;"> 
+        <h2>📝 終極考核：外交檔案填補</h2>
+        <p>請將正確的關鍵詞填入下方檔案空格中。系統將根據你的答對數量，為你授予專屬的「外交官稱號」！</p>
+        
+        <div class="cloze-container" id="cloze-text">
+            二戰後世界進入「<span class="blank" data-ans="冷戰"></span>」時期。建國初期，基於雙方在「<span class="blank" data-ans="意識形態"></span>」上皆信奉共產主義，中國選擇與<span class="blank" data-ans="蘇聯"></span>結盟，實行「<span class="blank" data-ans="一邊倒"></span>」政策。
+            <br><br>
+            然而，史太林逝世後，新任蘇聯領袖<span class="blank" data-ans="赫魯曉夫"></span>主張與西方國家<span class="blank" data-ans="和平共處"></span>，引發中方強烈不滿，批評其為「<span class="blank" data-ans="修正主義"></span>」。1960年，蘇聯中斷援助並<span class="blank" data-ans="撤走"></span>專家，兩國關係破裂，後來更在<span class="blank" data-ans="珍寶島"></span>爆發武裝衝突。總結而言，中蘇關係從友好，走向<span class="blank" data-ans="破裂"></span>。
+            <br><br>
+            另一邊廂，因中國參與「<span class="blank" data-ans="抗美援朝"></span>」，美國派兵協防<span class="blank" data-ans="台灣"></span>，中美長期<span class="blank" data-ans="敵對"></span>。面對外交<span class="blank" data-ans="孤立"></span>，中國於1971年藉邀請美國球隊訪華的「<span class="blank" data-ans="乒乓外交"></span>」釋放善意。同年，中國成功恢復<span class="blank" data-ans="聯合國"></span>合法席位。1972年，美國總統<span class="blank" data-ans="尼克遜"></span>訪華並簽署《<span class="blank" data-ans="上海公報"></span>》，當中美國承認了「<span class="blank" data-ans="一個中國"></span>」原則，成為兩國改善關係的關鍵。最終兩國於1979年正式<span class="blank" data-ans="建交"></span>。總結而言，中美關係從敵對，走向建交。
+        </div>
+
+        <div class="word-bank" id="word-bank"></div>
+        <button id="check-answers" onclick="checkCloze()">提交檔案，獲取稱號</button>
+    </div>
+
+</div>
+
+<div class="modal-overlay" id="result-modal">
+    <div class="modal-content" id="modal-content">
+        <div class="modal-title" id="modal-title">稱號</div>
+        <div class="modal-score" id="modal-score">得分：0/20</div>
+        <p id="modal-desc">說明文字</p>
+        <button class="btn-close-modal" onclick="closeModal()">確認並繼續</button>
+    </div>
+</div>
+
+<script>
+    // --- Navigation & Flow Logic ---
+    function startJourney(btn) {
+        btn.style.display = 'none';
+        nextStage('stage1');
+    }
+
+    function nextStage(stageId) {
+        const stage = document.getElementById(stageId);
+        if(!stage.classList.contains('active')) {
+            stage.classList.add('active', 'fade-in');
+        }
+        setTimeout(() => {
+            stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
+    }
+
+    // --- Interactive Q&A Logic ---
+    function handleAnswer(btnElement, questionId, isCorrect, feedbackText, nextElementId = null) {
+        const questionBlock = document.getElementById(questionId);
+        const feedbackDiv = questionBlock.querySelector('.feedback-msg');
+        const allBtns = questionBlock.querySelectorAll('.choice-btn');
+
+        feedbackDiv.className = 'feedback-msg'; 
+
+        if (!isCorrect) {
+            feedbackDiv.innerHTML = feedbackText;
+            feedbackDiv.classList.add('feedback-error');
+            feedbackDiv.style.display = 'block';
+            btnElement.classList.add('shake');
+            setTimeout(() => btnElement.classList.remove('shake'), 400);
+            btnElement.disabled = true;
+            btnElement.style.borderColor = "var(--wrong-red)";
+            btnElement.style.color = "var(--wrong-red)";
+        } else {
+            feedbackDiv.innerHTML = feedbackText;
+            feedbackDiv.classList.add('feedback-success');
+            feedbackDiv.style.display = 'block';
+            allBtns.forEach(b => {
+                b.disabled = true;
+                if(b !== btnElement) b.style.opacity = '0.3';
+            });
+            btnElement.style.background = "var(--correct-green)";
+            btnElement.style.color = "white";
+            btnElement.style.borderColor = "var(--correct-green)";
+
+            if (nextElementId) {
+                setTimeout(() => {
+                    const nextBlock = document.getElementById(nextElementId);
+                    nextBlock.classList.add('active');
+                    nextBlock.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 800);
+            }
+        }
+    }
+
+    // --- Cloze Test Logic ---
+    const words = ["一邊倒", "意識形態", "和平共處", "修正主義", "撤走", "珍寶島", "破裂", "抗美援朝", "台灣", "敵對", "孤立", "乒乓外交", "聯合國", "尼克遜", "上海公報", "一個中國", "建交", "冷戰", "蘇聯", "赫魯曉夫"];
+    const wordBank = document.getElementById('word-bank');
+    const blanks = document.querySelectorAll('.blank');
+    let activeBlank = null;
+
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    shuffle(words).forEach(word => {
+        const btn = document.createElement('div');
+        btn.className = 'word-item';
+        btn.textContent = word;
+        btn.onclick = () => fillBlank(btn);
+        wordBank.appendChild(btn);
+    });
+
+    blanks.forEach(blank => {
+        blank.onclick = () => {
+            if (blank.textContent !== '') {
+                const wordToReturn = blank.textContent;
+                const bankItems = document.querySelectorAll('.word-item');
+                bankItems.forEach(item => {
+                    if (item.textContent === wordToReturn) item.classList.remove('used');
+                });
+                blank.textContent = '';
+                blank.classList.remove('filled');
+            }
+            blanks.forEach(b => b.classList.remove('active'));
+            blank.classList.add('active');
+            activeBlank = blank;
+        };
+    });
+
+    function fillBlank(wordBtn) {
+        if (!activeBlank || wordBtn.classList.contains('used')) {
+            if (!activeBlank) {
+                for (let blank of blanks) {
+                    if (blank.textContent === '') {
+                        blank.classList.add('active');
+                        activeBlank = blank;
+                        break;
+                    }
+                }
+            }
+            if(!activeBlank || wordBtn.classList.contains('used')) return;
+        }
+        
+        activeBlank.textContent = wordBtn.textContent;
+        activeBlank.classList.remove('active');
+        activeBlank.classList.add('filled');
+        wordBtn.classList.add('used');
+        activeBlank = null; 
+        
+        for (let blank of blanks) {
+            if (blank.textContent === '') {
+                blank.classList.add('active');
+                activeBlank = blank;
+                break;
+            }
+        }
+    }
+
+    function checkCloze() {
+        let score = 0;
+        let allFilled = true;
+        const total = blanks.length;
+
+        blanks.forEach(blank => { if (blank.textContent === '') allFilled = false; });
+        if (!allFilled) { alert('⚠️ 請先填滿所有空格，再領取稱號！'); return; }
+
+        blanks.forEach(blank => {
+            const correctAns = blank.getAttribute('data-ans');
+            if (blank.textContent === correctAns) {
+                blank.style.borderBottomColor = 'var(--correct-green)';
+                blank.style.color = 'var(--correct-green)';
+                score++;
+            } else {
+                blank.style.borderBottomColor = 'var(--wrong-red)';
+                blank.style.color = 'var(--wrong-red)';
+                const wrongWord = blank.textContent;
+                document.querySelectorAll('.word-item').forEach(item => {
+                    if (item.textContent === wrongWord) item.classList.remove('used');
+                });
+                blank.textContent = ''; 
+                blank.classList.remove('filled');
+            }
+        });
+
+        showResultModal(score, total);
+    }
+
+    // --- Modal Logic for Titles ---
+    function showResultModal(score, total) {
+        const modal = document.getElementById('result-modal');
+        const content = document.getElementById('modal-content');
+        const titleEl = document.getElementById('modal-title');
+        const scoreEl = document.getElementById('modal-score');
+        const descEl = document.getElementById('modal-desc');
+
+        modal.style.display = 'block';
+        setTimeout(() => content.classList.add('active'), 10);
+
+        scoreEl.textContent = `得分：${score} / ${total}`;
+
+        if (score === total) {
+            titleEl.textContent = "🏅 首席外交官";
+            descEl.textContent = "國之棟樑！你完美掌握了冷戰時期的外交全局，國家為你驕傲！";
+        } else if (score >= total * 0.8) {
+            titleEl.textContent = "🥈 資深參贊";
+            descEl.textContent = "眼光獨到！外交手腕已相當純熟，只差一點點就能達到完美境界。紅色的部分已為你清空，再試一次吧！";
+        } else if (score >= total * 0.5) {
+            titleEl.textContent = "🥉 外交新星";
+            descEl.textContent = "略懂門道！你對局勢有基本了解，但仍需積累經驗。紅色的部分答錯了，請重新選擇！";
+        } else {
+            titleEl.textContent = "💼 見習隨員";
+            descEl.textContent = "初出茅廬！國際形勢錯綜複雜，建議你重新溫習上方的歷史檔案。紅色的部分答錯了，請重新填寫。";
+        }
+    }
+
+    function closeModal() {
+        const modal = document.getElementById('result-modal');
+        const content = document.getElementById('modal-content');
+        content.classList.remove('active');
+        setTimeout(() => modal.style.display = 'none', 300);
+    }
+</script>
+
+</body>
+</html>
